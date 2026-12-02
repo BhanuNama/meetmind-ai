@@ -1,6 +1,11 @@
-import { pipeline, type FeatureExtractionPipeline } from '@huggingface/transformers'
+import os from 'node:os'
+import path from 'node:path'
+import { pipeline, env, type FeatureExtractionPipeline } from '@huggingface/transformers'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { TranscriptSegment } from '@/lib/ai/transcribe'
+
+// Use OS temp dir so serverless runtimes (e.g. Vercel /var/task read-only FS) can cache the model in /tmp
+env.cacheDir = path.join(os.tmpdir(), '.hf-cache')
 
 // Local 384-dim embedding model via @huggingface/transformers (zero API cost, no credits required)
 const LOCAL_EMBED_MODEL = 'Xenova/bge-small-en-v1.5'
