@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { transcribeAudio } from '@/lib/ai/transcribe'
@@ -7,6 +7,8 @@ import { embedAndStoreTranscript } from '@/lib/ai/embed'
 import { storeDecisionsWithDrift } from '@/lib/rag/decisionDrift'
 import { sendMeetingSummaryEmail } from '@/lib/email/send'
 import type { MeetingFull } from '@/lib/types'
+
+export const maxDuration = 60
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024 // 100MB
 const ALLOWED_TYPES = ['audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/webm', 'audio/ogg', 'audio/x-m4a']
@@ -58,13 +60,18 @@ export async function POST(req: NextRequest) {
   const { data: urlData } = supabase.storage.from('meeting-audio').getPublicUrl(storagePath)
   await supabase.from('meetings').update({ audio_url: urlData.publicUrl }).eq('id', meetingId)
 
-  // Start async processing (don't await — return immediately)
-  processInBackground(meetingId, userId, audioBuffer, file.name).catch(async (err) => {
-    console.error('Processing failed:', err)
-    await supabase
-      .from('meetings')
-      .update({ status: 'failed', error_message: err.message ?? 'Unknown error' })
-      .eq('id', meetingId)
+  // Keep Vercel serverless function alive via Next.js after() until background pipeline completes
+  after(async () => {
+    try {
+      await processInBackground(meetingId, userId, audioBuffer, file.name)
+    } catch (err: unknown) {
+      console.error('Processing failed:', err)
+      const message = err instanceof Error ? err.message : 'Unknown error'
+      await supabase
+        .from('meetings')
+        .update({ status: 'failed', error_message: message })
+        .eq('id', meetingId)
+    }
   })
 
   return NextResponse.json({ meetingId, status: 'processing' })

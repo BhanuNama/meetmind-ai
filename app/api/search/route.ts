@@ -4,6 +4,8 @@ import { hybridSearchTranscripts } from '@/lib/rag/hybridSearch'
 import { answerFromChunks } from '@/lib/ai/answer'
 import { verifyCitations } from '@/lib/verify/spanGrounder'
 
+export const maxDuration = 60
+
 export async function POST(req: NextRequest) {
   const { userId } = await auth()
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

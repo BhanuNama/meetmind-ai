@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { transcribeAudio } from '@/lib/ai/transcribe'
@@ -6,6 +6,8 @@ import { extractMeetingInsights } from '@/lib/ai/extract'
 import { embedAndStoreTranscript } from '@/lib/ai/embed'
 import { storeDecisionsWithDrift } from '@/lib/rag/decisionDrift'
 import type { MeetingFull } from '@/lib/types'
+
+export const maxDuration = 60
 
 export async function POST(
   _req: NextRequest,
@@ -62,13 +64,18 @@ export async function POST(
   const audioBuffer = await audioData.arrayBuffer()
   const filename = `${meetingId}.${ext}`
 
-  // Fire-and-forget background processing
-  retryInBackground(meetingId, userId, audioBuffer, filename).catch(async (err) => {
-    console.error('Retry processing failed:', err)
-    await supabase
-      .from('meetings')
-      .update({ status: 'failed', error_message: err.message ?? 'Retry failed' })
-      .eq('id', meetingId)
+  // Keep Vercel serverless function alive via Next.js after() until retry pipeline completes
+  after(async () => {
+    try {
+      await retryInBackground(meetingId, userId, audioBuffer, filename)
+    } catch (err: unknown) {
+      console.error('Retry processing failed:', err)
+      const message = err instanceof Error ? err.message : 'Retry failed'
+      await supabase
+        .from('meetings')
+        .update({ status: 'failed', error_message: message })
+        .eq('id', meetingId)
+    }
   })
 
   return NextResponse.json({ success: true, status: 'processing' })
