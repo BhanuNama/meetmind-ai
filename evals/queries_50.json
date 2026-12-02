@@ -1,0 +1,116 @@
+{
+  "corpus": [
+    {
+      "id": "c01",
+      "meeting": "Sprint 1 Architecture",
+      "text": "We agreed to use Redis Cluster on port 6379 for session caching and rate limiting across the API gateway."
+    },
+    {
+      "id": "c02",
+      "meeting": "Sprint 1 Architecture",
+      "text": "Alex committed to fixing PR #418 before Friday to resolve the CORS 403 preflight error on /api/upload."
+    },
+    {
+      "id": "c03",
+      "meeting": "Sprint 2 Auth Review",
+      "text": "Clerk webhook verification via Svix failed with HTTP 400 when SVIX_SECRET had trailing whitespace in .env.local."
+    },
+    {
+      "id": "c04",
+      "meeting": "Sprint 2 Auth Review",
+      "text": "OAuth callback latency spiked to 1800ms during peak login; Priya will add an index on users(email)."
+    },
+    {
+      "id": "c05",
+      "meeting": "Sprint 3 Audio Pipeline",
+      "text": "Bluetooth headsets triggered ERR_HFP_8KHZ fallback in Chrome WebAudio, degrading Whisper transcription accuracy."
+    },
+    {
+      "id": "c06",
+      "meeting": "Sprint 3 Audio Pipeline",
+      "text": "Groq Whisper Large-v3 verbose_json returns word-level timestamps when timestamp_granularities includes word."
+    },
+    {
+      "id": "c07",
+      "meeting": "Sprint 4 Infra Pivot",
+      "text": "We decided to replace Redis Cluster with Postgres UNLOGGED tables and pgvector HNSW to eliminate extra infra cost."
+    },
+    {
+      "id": "c08",
+      "meeting": "Sprint 4 Infra Pivot",
+      "text": "Error 502 Bad Gateway occurred on /api/search when HuggingFace BAAI/bge-small-en-v1.5 cold-started."
+    },
+    {
+      "id": "c09",
+      "meeting": "Sprint 4 Infra Pivot",
+      "text": "Maya will migrate legacy 1536-dim embeddings to 384-dim vectors and rebuild meeting_embeddings_hnsw_idx."
+    },
+    {
+      "id": "c10",
+      "meeting": "Sprint 5 Reliability",
+      "text": "Resend email delivery returned 422 when attendee domain lacked SPF and DKIM DNS records."
+    },
+    {
+      "id": "c11",
+      "meeting": "Sprint 5 Reliability",
+      "text": "PR #512 added exponential backoff retries to llama-3.3-70b-versatile map-reduce extraction."
+    },
+    {
+      "id": "c12",
+      "meeting": "Sprint 5 Reliability",
+      "text": "Database connection pool exhausted at max_connections=60; switching to Supabase transaction pooler port 6543."
+    }
+  ],
+  "queries": [
+    { "id": 1, "query": "PR #418", "relevantId": "c02", "category": "exact_token" },
+    { "id": 2, "query": "CORS 403", "relevantId": "c02", "category": "exact_token" },
+    { "id": 3, "query": "ERR_HFP_8KHZ", "relevantId": "c05", "category": "exact_token" },
+    { "id": 4, "query": "SVIX_SECRET", "relevantId": "c03", "category": "exact_token" },
+    { "id": 5, "query": "error 502 Bad Gateway", "relevantId": "c08", "category": "exact_token" },
+    { "id": 6, "query": "PR #512", "relevantId": "c11", "category": "exact_token" },
+    { "id": 7, "query": "port 6543", "relevantId": "c12", "category": "exact_token" },
+    { "id": 8, "query": "port 6379", "relevantId": "c01", "category": "exact_token" },
+    { "id": 9, "query": "BAAI/bge-small-en-v1.5", "relevantId": "c08", "category": "exact_token" },
+    { "id": 10, "query": "meeting_embeddings_hnsw_idx", "relevantId": "c09", "category": "exact_token" },
+    { "id": 11, "query": "OAuth callback latency 1800ms", "relevantId": "c04", "category": "exact_token" },
+    { "id": 12, "query": "SPF and DKIM 422", "relevantId": "c10", "category": "exact_token" },
+    { "id": 13, "query": "UNLOGGED tables replace Redis", "relevantId": "c07", "category": "drift" },
+    { "id": 14, "query": "Why did we stop using Redis Cluster?", "relevantId": "c07", "category": "drift" },
+    { "id": 15, "query": "What was the initial caching decision in Sprint 1?", "relevantId": "c01", "category": "drift" },
+    { "id": 16, "query": "Who owns fixing /api/upload preflight error?", "relevantId": "c02", "category": "owner" },
+    { "id": 17, "query": "Who is adding the email index on users?", "relevantId": "c04", "category": "owner" },
+    { "id": 18, "query": "Who is migrating 1536-dim to 384-dim?", "relevantId": "c09", "category": "owner" },
+    { "id": 19, "query": "Alex Friday deadline", "relevantId": "c02", "category": "owner" },
+    { "id": 20, "query": "Priya login slowdown", "relevantId": "c04", "category": "owner" },
+    { "id": 21, "query": "Maya vector migration", "relevantId": "c09", "category": "owner" },
+    { "id": 22, "query": "verbose_json word timestamps", "relevantId": "c06", "category": "exact_token" },
+    { "id": 23, "query": "timestamp_granularities", "relevantId": "c06", "category": "exact_token" },
+    { "id": 24, "query": "llama-3.3-70b-versatile backoff", "relevantId": "c11", "category": "exact_token" },
+    { "id": 25, "query": "max_connections=60", "relevantId": "c12", "category": "exact_token" },
+    { "id": 26, "query": "HTTP 400 Clerk webhook", "relevantId": "c03", "category": "exact_token" },
+    { "id": 27, "query": "Bluetooth headset audio degradation", "relevantId": "c05", "category": "semantic" },
+    { "id": 28, "query": "Resend email DNS failure", "relevantId": "c10", "category": "semantic" },
+    { "id": 29, "query": "Supabase transaction pooler", "relevantId": "c12", "category": "semantic" },
+    { "id": 30, "query": "HuggingFace cold start", "relevantId": "c08", "category": "semantic" },
+    { "id": 31, "query": "session caching rate limiting", "relevantId": "c01", "category": "semantic" },
+    { "id": 32, "query": "eliminate extra infra cost", "relevantId": "c07", "category": "semantic" },
+    { "id": 33, "query": "trailing whitespace env", "relevantId": "c03", "category": "exact_token" },
+    { "id": 34, "query": "/api/upload CORS", "relevantId": "c02", "category": "exact_token" },
+    { "id": 35, "query": "/api/search 502", "relevantId": "c08", "category": "exact_token" },
+    { "id": 36, "query": "Chrome WebAudio 8khz", "relevantId": "c05", "category": "exact_token" },
+    { "id": 37, "query": "Whisper transcription accuracy", "relevantId": "c05", "category": "semantic" },
+    { "id": 38, "query": "map-reduce extraction retries", "relevantId": "c11", "category": "semantic" },
+    { "id": 39, "query": "pgvector HNSW index rebuild", "relevantId": "c09", "category": "semantic" },
+    { "id": 40, "query": "peak login database index", "relevantId": "c04", "category": "semantic" },
+    { "id": 41, "query": "Svix verification failure", "relevantId": "c03", "category": "exact_token" },
+    { "id": 42, "query": "DKIM DNS records", "relevantId": "c10", "category": "exact_token" },
+    { "id": 43, "query": "exponential backoff PR", "relevantId": "c11", "category": "semantic" },
+    { "id": 44, "query": "connection pool exhausted", "relevantId": "c12", "category": "semantic" },
+    { "id": 45, "query": "preflight error upload", "relevantId": "c02", "category": "semantic" },
+    { "id": 46, "query": "API gateway rate limiting", "relevantId": "c01", "category": "semantic" },
+    { "id": 47, "query": "384-dim vectors", "relevantId": "c09", "category": "exact_token" },
+    { "id": 48, "query": "Groq Whisper Large-v3", "relevantId": "c06", "category": "exact_token" },
+    { "id": 49, "query": "Postgres UNLOGGED tables", "relevantId": "c07", "category": "exact_token" },
+    { "id": 50, "query": "users(email) index", "relevantId": "c04", "category": "exact_token" }
+  ]
+}

@@ -2,6 +2,9 @@ import Groq from 'groq-sdk'
 import { z } from 'zod'
 import type { LLMExtractionResult } from '@/lib/types'
 
+const PRIMARY_MODEL = process.env.GROQ_LLM_MODEL || 'openai/gpt-oss-120b'
+const FAST_MODEL = process.env.GROQ_FAST_MODEL || 'openai/gpt-oss-20b'
+
 function getGroq() {
   return new Groq({ apiKey: process.env.GROQ_API_KEY })
 }
@@ -49,7 +52,7 @@ export async function extractMeetingInsights(
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
       const response = await getGroq().chat.completions.create({
-        model: 'llama-3.3-70b-versatile',
+        model: PRIMARY_MODEL,
         messages: [
           { role: 'system', content: EXTRACTION_SYSTEM_PROMPT },
           { role: 'user', content: EXTRACTION_USER_PROMPT(transcript) },
@@ -86,7 +89,7 @@ async function extractWithMapReduce(transcript: string): Promise<LLMExtractionRe
   const mapResults = await Promise.all(
     chunks.map(async (chunk) => {
       const response = await getGroq().chat.completions.create({
-        model: 'llama-3.1-8b-instant',
+        model: FAST_MODEL,
         messages: [
           { role: 'system', content: EXTRACTION_SYSTEM_PROMPT },
           { role: 'user', content: EXTRACTION_USER_PROMPT(chunk) },
@@ -115,7 +118,7 @@ Return a single merged JSON object with the same schema: summary, decisions, act
 Respond ONLY with valid JSON.`
 
   const response = await getGroq().chat.completions.create({
-    model: 'llama-3.3-70b-versatile',
+    model: PRIMARY_MODEL,
     messages: [
       { role: 'system', content: EXTRACTION_SYSTEM_PROMPT },
       { role: 'user', content: reducePrompt },

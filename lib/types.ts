@@ -1,5 +1,6 @@
 export type MeetingStatus = 'pending' | 'processing' | 'done' | 'failed'
 export type MeetingSentiment = 'positive' | 'neutral' | 'tense'
+export type DecisionStatus = 'ACTIVE' | 'SUPERSEDED' | 'CONFLICTING'
 
 export interface Meeting {
   id: string
@@ -13,12 +14,10 @@ export interface Meeting {
   updated_at: string
 }
 
-export interface Transcript {
-  id: string
-  meeting_id: string
-  content: string
-  speakers_json: SpeakerSegment[] | null
-  created_at: string
+export interface TranscriptWord {
+  word: string
+  start: number
+  end: number
 }
 
 export interface SpeakerSegment {
@@ -26,6 +25,15 @@ export interface SpeakerSegment {
   start: number
   end: number
   text: string
+  words?: TranscriptWord[]
+}
+
+export interface Transcript {
+  id: string
+  meeting_id: string
+  content: string
+  speakers_json: SpeakerSegment[] | null
+  created_at: string
 }
 
 export interface ActionItem {
@@ -35,6 +43,7 @@ export interface ActionItem {
   owner: string | null
   due_date: string | null
   completed: boolean
+  stale_streak?: number
   created_at: string
 }
 
@@ -43,7 +52,24 @@ export interface Decision {
   meeting_id: string
   decision_text: string
   context: string | null
+  status?: DecisionStatus
+  supersedes_decision_id?: string | null
+  drift_reason?: string | null
+  source_quote?: string | null
+  start_seconds?: number | null
   created_at: string
+}
+
+export interface DecisionWithMeeting extends Decision {
+  meeting_title?: string
+  meeting_created_at?: string
+  superseded_decision?: {
+    id: string
+    decision_text: string
+    meeting_id: string
+    meeting_title?: string
+    created_at: string
+  } | null
 }
 
 export interface MeetingExtraction {
@@ -79,6 +105,26 @@ export interface SearchResult {
   similarity: number
   meeting_title: string
   meeting_created_at: string
+  dense_similarity?: number
+  bm25_score?: number
+  rrf_score?: number
+  start_seconds?: number | null
+  end_seconds?: number | null
+}
+
+export interface GroundedCitation {
+  meetingId: string
+  meetingTitle: string
+  meetingCreatedAt: string
+  chunk: string
+  similarity: number
+  rrfScore?: number
+  denseSimilarity?: number
+  bm25Score?: number
+  startSeconds?: number | null
+  timestampLabel?: string | null
+  overlapScore: number
+  grounded: boolean
 }
 
 export interface LLMExtractionResult {

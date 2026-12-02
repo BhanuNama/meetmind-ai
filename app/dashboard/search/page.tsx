@@ -5,42 +5,47 @@ import { Sparkles, Search } from 'lucide-react'
 
 export default function SearchPage() {
   return (
-    <div className="p-6 sm:p-10 flex flex-col min-h-full bg-white relative">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 mb-10 w-full mt-2">
-        <div>
-          <h3 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-zinc-900 mb-1.5 leading-none">
-            Semantic Search
-          </h3>
-          <p className="text-[15px] text-zinc-500 font-medium tracking-tight">Ask questions in plain English across all your meetings</p>
+    <div className="p-5 sm:p-8 lg:p-10 flex flex-col min-h-full gap-8">
+      <div>
+        <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight leading-none mb-2" style={{ color: 'var(--text-1)' }}>
+          Hybrid Search
+        </h1>
+        <p className="text-[14px] font-medium" style={{ color: 'var(--text-2)' }}>
+          Reciprocal Rank Fusion combining 384-dim pgvector semantics + Postgres BM25 exact token matching
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="studio-card p-5 flex flex-col justify-between min-h-[116px]">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="p-1.5 rounded-lg border" style={{ background: 'var(--accent-light)', borderColor: 'var(--accent-border)' }}>
+              <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+            </div>
+            <span className="text-[12.5px] font-bold" style={{ color: 'var(--text-2)' }}>
+              Semantic + Exact Token RRF
+            </span>
+          </div>
+          <p className="text-[14px] font-medium leading-relaxed" style={{ color: 'var(--text-1)' }}>
+            Finds both conceptual discussions and exact identifiers like PR numbers, HTTP codes, and endpoints.
+          </p>
+        </div>
+
+        <div className="studio-card p-5 flex flex-col justify-between min-h-[116px]">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="p-1.5 rounded-lg border" style={{ background: 'var(--success-bg)', borderColor: 'var(--success-border)' }}>
+              <Search className="w-4 h-4" style={{ color: 'var(--success)' }} />
+            </div>
+            <span className="text-[12.5px] font-bold" style={{ color: 'var(--text-2)' }}>
+              Deterministic Span Grounding
+            </span>
+          </div>
+          <p className="text-[14px] font-medium leading-relaxed" style={{ color: 'var(--text-1)' }}>
+            Every cited excerpt is verified against raw transcript chunks with timestamp links.
+          </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10 shrink-0">
-        <div className="p-6 rounded-[24px] bg-[#FAFAFC] border border-zinc-100 flex flex-col justify-between shadow-[0_2px_10px_rgba(0,0,0,0.01)] min-h-[140px]">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="p-1.5 bg-white rounded-[10px] shadow-sm border border-zinc-100">
-              <Sparkles className="w-[16px] h-[16px] text-blue-500" />
-            </div>
-            <span className="text-[13px] font-bold tracking-tight text-zinc-500">AI Powered</span>
-          </div>
-          <p className="text-[15px] font-semibold text-zinc-900 leading-[1.4]">
-            Using pgvector embeddings to understand the meaning behind your queries, not just matching keywords.
-          </p>
-        </div>
-        <div className="p-6 rounded-[24px] bg-[#FAFAFC] border border-zinc-100 flex flex-col justify-between shadow-[0_2px_10px_rgba(0,0,0,0.01)] min-h-[140px]">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="p-1.5 bg-white rounded-[10px] shadow-sm border border-zinc-100">
-              <Search className="w-[16px] h-[16px] text-zinc-500" />
-            </div>
-            <span className="text-[13px] font-bold tracking-tight text-zinc-500">Global Context</span>
-          </div>
-          <p className="text-[15px] font-semibold text-zinc-900 leading-[1.4]">
-            Search across your entire history of transcripts to synthesize cross-meeting knowledge.
-          </p>
-        </div>
-      </div>
-
-      <div className="flex-1 bg-white rounded-[24px] border border-zinc-100 bg-[#FAFAFC] overflow-hidden flex flex-col pt-10 px-4 sm:px-10 pb-10">
+      <div className="studio-card flex-1 p-5 sm:p-8">
         <SearchBox />
       </div>
     </div>

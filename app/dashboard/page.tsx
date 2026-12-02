@@ -1,17 +1,19 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, Search, Brain, Clock, Mic2, Briefcase, Mail } from 'lucide-react'
+import Link from 'next/link'
+import { Plus, Search, Briefcase, Mic2, GitBranch, CheckCircle2, Clock, Radio } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useUser } from '@clerk/nextjs'
 import { MeetingCard } from '@/components/meeting-card'
 import { UploadMeetingModal } from '@/components/upload-meeting-modal'
 import { SearchBox } from '@/components/search-box'
+import { SpotlightCard, AnimatedNumber } from '@/components/ui/motion-primitives'
 import { toast } from 'sonner'
 import type { Meeting } from '@/lib/types'
 
 const SkeletonCard = () => (
-  <div className="h-[72px] rounded-2xl bg-[#FAFAFC] border border-zinc-100 animate-pulse" />
+  <div className="h-[74px] rounded-2xl shimmer border" style={{ borderColor: 'var(--border)' }} />
 )
 
 export default function DashboardPage() {
@@ -33,23 +35,25 @@ export default function DashboardPage() {
     }
   }, [])
 
-  useEffect(() => { loadMeetings() }, [loadMeetings])
+  useEffect(() => {
+    loadMeetings()
+  }, [loadMeetings])
 
   useEffect(() => {
-    const busy = meetings.filter(m => m.status === 'processing' || m.status === 'pending')
+    const busy = meetings.filter((m) => m.status === 'processing' || m.status === 'pending')
     if (!busy.length) return
     const t = setInterval(loadMeetings, 3000)
     return () => clearInterval(t)
   }, [meetings, loadMeetings])
 
   const handleDelete = (id: string) => {
-    const meeting = meetings.find(m => m.id === id)
+    const meeting = meetings.find((m) => m.id === id)
     toast(`Delete "${meeting?.title ?? 'this meeting'}"?`, {
       description: 'This will permanently remove the meeting and all its data.',
       action: {
         label: 'Delete',
         onClick: async () => {
-          setMeetings(p => p.filter(m => m.id !== id))
+          setMeetings((p) => p.filter((m) => m.id !== id))
           try {
             await fetch(`/api/meetings/${id}`, { method: 'DELETE' })
             toast.success('Meeting deleted')
@@ -63,135 +67,258 @@ export default function DashboardPage() {
     })
   }
 
-  const done = meetings.filter(m => m.status === 'done').length
-  const processing = meetings.filter(m => m.status === 'processing' || m.status === 'pending').length
-  const hoursSaved = Math.round(meetings.reduce((acc, m) => acc + (m.duration_seconds || 0), 0) / 3600) || 0
+  const done = meetings.filter((m) => m.status === 'done').length
+  const processing = meetings.filter((m) => m.status === 'processing' || m.status === 'pending').length
+  const totalMins = Math.round(meetings.reduce((acc, m) => acc + (m.duration_seconds || 0), 0) / 60)
 
   return (
-    <div className="p-6 sm:p-10 flex flex-col min-h-full bg-white relative">
-      
-      {/* ── Dashboard Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 mb-10 w-full mt-2">
+    <div className="p-5 sm:p-8 lg:p-10 flex flex-col min-h-full gap-8">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
         <div>
-          <h3 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-zinc-900 mb-1.5 leading-none">
-            Hello, {user?.firstName || 'there'}
-          </h3>
-          <p className="text-[15px] text-zinc-500 font-medium tracking-tight">What meeting are you reviewing today?</p>
+          <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight leading-none mb-2" style={{ color: 'var(--text-1)' }}>
+            Welcome back, {user?.firstName || 'Engineer'}
+          </h1>
+          <p className="text-[14px] font-medium" style={{ color: 'var(--text-2)' }}>
+            Capture live meetings, track decision drift, and query your team memory.
+          </p>
         </div>
-        <div className="flex items-center px-4 py-3 bg-[#FAFAFC] rounded-full text-[14px] font-medium text-zinc-600 border border-zinc-200/60 w-full sm:w-[300px] shadow-sm focus-within:ring-2 focus-within:ring-blue-100 focus-within:border-blue-300 transition-all">
-          <Search className="w-[18px] h-[18px] mb-[1px] mr-2.5 text-zinc-400" />
-          <input 
-            type="text" 
-            placeholder="Search all transcripts..." 
-            className="bg-transparent border-none outline-none w-full placeholder:text-zinc-400 text-zinc-800"
+
+        <div className="flex items-center gap-2.5">
+          <button
             onClick={() => setTab('search')}
-          />
+            className="hidden sm:flex items-center gap-2 h-10 px-4 rounded-xl text-[13px] font-medium border transition-colors"
+            style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text-2)' }}
+          >
+            <Search className="w-4 h-4" />
+            <span>Quick search…</span>
+          </button>
+          <button
+            onClick={() => setUploadOpen(true)}
+            className="btn-primary h-10 px-5 rounded-xl text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 w-full sm:w-auto"
+          >
+            <Plus className="w-4 h-4" />
+            New Capture
+          </button>
         </div>
-      </div>
+      </motion.div>
 
-      {/* ── Stat Cards Row ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10 shrink-0">
+      {/* KPI Row with SpotlightCard & AnimatedNumber */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Meetings', val: meetings.length, color: 'text-zinc-900', sub: '+12%', subColor: 'text-emerald-500' },
-          { label: 'Processed', val: done, color: 'text-zinc-900', sub: '+2', subColor: 'text-emerald-500' },
-          { label: 'In Progress', val: processing, color: 'text-zinc-900', sub: '-1', subColor: 'text-rose-500' },
-          { label: 'Hours Saved', val: `${hoursSaved}h`, color: 'text-zinc-900', sub: '+8%', subColor: 'text-emerald-500' }
-        ].map((s: any) => (
-          <div key={s.label} className="p-6 rounded-[24px] bg-[#FAFAFC] border border-zinc-100 flex flex-col justify-between hover:bg-zinc-50 transition-colors shadow-[0_2px_10px_rgba(0,0,0,0.01)] min-h-[140px]">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="p-1.5 bg-white rounded-[10px] shadow-sm border border-zinc-100">
-                <Briefcase className="w-[16px] h-[16px] text-zinc-500" />
-              </div>
-              <span className="text-[13px] font-bold tracking-tight text-zinc-500">{s.label}</span>
-            </div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-[34px] font-black tracking-tight text-zinc-900 leading-none">{s.val}</span>
-              <span className={`text-[12px] font-bold ${s.subColor}`}>{s.sub}</span>
-            </div>
-          </div>
-        ))}
+          { label: 'Total Meetings', val: meetings.length, suffix: '', icon: Briefcase, color: 'var(--accent)' },
+          { label: 'Processed', val: done, suffix: '', icon: CheckCircle2, color: 'var(--success)' },
+          { label: 'In Pipeline', val: processing, suffix: '', icon: Radio, color: 'var(--warning)' },
+          { label: 'Audio Indexed', val: totalMins, suffix: 'm', icon: Clock, color: 'var(--text-1)' },
+        ].map((s, idx) => {
+          const Icon = s.icon
+          return (
+            <motion.div
+              key={s.label}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05, type: 'spring', stiffness: 360, damping: 28 }}
+            >
+              <SpotlightCard className="p-5 flex flex-col justify-between min-h-[120px]">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[12.5px] font-bold tracking-tight" style={{ color: 'var(--text-2)' }}>
+                    {s.label}
+                  </span>
+                  <div
+                    className="p-1.5 rounded-lg border"
+                    style={{ background: 'var(--surface-2)', borderColor: 'var(--border)' }}
+                  >
+                    <Icon className="w-4 h-4" style={{ color: s.color }} />
+                  </div>
+                </div>
+                <span className="text-[32px] font-black tracking-tight leading-none" style={{ color: 'var(--text-1)' }}>
+                  <AnimatedNumber value={s.val} suffix={s.suffix} />
+                </span>
+              </SpotlightCard>
+            </motion.div>
+          )
+        })}
       </div>
 
-      {/* ── Main Content Block (Replaced Graph) + Actions Sidebar ── */}
-      <div className="flex-1 flex flex-col lg:flex-row gap-6 min-h-[400px]">
-        
-        {/* Meeting Activity (List or Search) */}
-        <div className="flex-1 flex flex-col bg-white rounded-[24px] overflow-hidden">
-          
-          {/* Internal Header for Activity block */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 shrink-0 gap-4">
-             <div className="flex gap-6 border-b border-zinc-100 w-full sm:w-auto">
-               <button onClick={() => setTab('meetings')} className={`text-[15px] font-bold pb-3 border-b-2 transition-colors ${tab === 'meetings' ? 'border-zinc-900 text-zinc-900' : 'border-transparent text-zinc-400 hover:text-zinc-600'}`}>Meeting Activity</button>
-               <button onClick={() => setTab('search')} className={`text-[15px] font-bold pb-3 border-b-2 transition-colors ${tab === 'search' ? 'border-zinc-900 text-zinc-900' : 'border-transparent text-zinc-400 hover:text-zinc-600'}`}>Semantic Search</button>
-             </div>
-             
-             {/* Small mock dropdown resembling "This Month" in the design */}
-             <div className="hidden sm:flex px-4 py-2 bg-[#FAFAFC] border border-zinc-200/80 rounded-full text-[13px] font-bold text-zinc-600 items-center shadow-sm cursor-pointer hover:bg-zinc-100 transition-colors">
-               This Month <span className="text-[10px] ml-1 opacity-60">▼</span>
-             </div>
-          </div>
-
-          <div className="flex-1 pr-1">
-            <AnimatePresence mode="wait">
-              {tab === 'meetings' ? (
-                <motion.div key="meetings" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                  {loading ? (
-                    <div className="space-y-3">
-                      {[1,2,3].map(i => <SkeletonCard key={i} />)}
-                    </div>
-                  ) : meetings.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center p-12 text-center rounded-[24px] border border-dashed border-zinc-200 bg-[#FAFAFC]">
-                      <div className="w-16 h-16 bg-white rounded-[20px] shadow-sm flex items-center justify-center mb-5 border border-zinc-100">
-                        <Mic2 className="w-8 h-8 text-zinc-400" />
-                      </div>
-                      <h3 className="text-[18px] font-bold text-zinc-900 mb-1.5">No meetings yet</h3>
-                      <p className="text-[14px] text-zinc-500 font-medium max-w-sm mb-6 leading-relaxed">Upload your first recording to generate AI transcripts, decisions, action items, and automated summaries.</p>
-                      <button onClick={() => setUploadOpen(true)} className="bg-zinc-900 text-white px-7 py-3 rounded-full text-[14px] font-semibold hover:bg-black transition-transform active:scale-95 shadow-md flex items-center gap-2">
-                        <Plus className="w-4 h-4"/> Upload Audio
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-3 pb-12 w-full pt-1">
-                      <AnimatePresence>
-                        {meetings.map((m, i) => (
-                          <motion.div key={m.id} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: -10 }} transition={{ delay: i * 0.03, duration: 0.2 }}>
-                            {/* We wrap MeetingCard inside a nice styled bounding box if needed, or let MeetingCard render it since it matches tailwind */}
-                            <MeetingCard meeting={m} onDelete={handleDelete} />
-                          </motion.div>
-                        ))}
-                      </AnimatePresence>
-                    </div>
+      {/* Main Workspace Split */}
+      <div className="flex-1 flex flex-col lg:flex-row gap-6">
+        <div className="flex-1 flex flex-col min-w-0">
+          <div className="flex items-center justify-between mb-5">
+            <div
+              className="inline-flex p-1 rounded-xl border"
+              style={{ background: 'var(--surface-2)', borderColor: 'var(--border)' }}
+            >
+              {([
+                { id: 'meetings', label: 'Meeting Activity' },
+                { id: 'search', label: 'Hybrid RRF Search' },
+              ] as const).map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className="relative px-4 py-1.5 rounded-lg text-[13px] font-bold transition-colors"
+                  style={{ color: tab === t.id ? 'var(--text-1)' : 'var(--text-3)' }}
+                >
+                  {tab === t.id && (
+                    <motion.div
+                      layoutId="dashboard-tab-pill"
+                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                      className="absolute inset-0 rounded-lg border shadow-xs"
+                      style={{ background: 'var(--surface)', borderColor: 'var(--border-2)' }}
+                    />
                   )}
-                </motion.div>
-              ) : (
-                <motion.div key="search" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pb-10 min-h-[300px]">
-                  <SearchBox />
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  <span className="relative z-10">{t.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
+
+          <AnimatePresence mode="wait">
+            {tab === 'meetings' ? (
+              <motion.div
+                key="meetings"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18 }}
+              >
+                {loading ? (
+                  <div className="space-y-3">
+                    {[1, 2, 3].map((i) => (
+                      <SkeletonCard key={i} />
+                    ))}
+                  </div>
+                ) : meetings.length === 0 ? (
+                  <div
+                    className="flex flex-col items-center justify-center p-12 text-center rounded-2xl border border-dashed"
+                    style={{ background: 'var(--surface)', borderColor: 'var(--border-2)' }}
+                  >
+                    <div
+                      className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 border"
+                      style={{ background: 'var(--surface-2)', borderColor: 'var(--border)' }}
+                    >
+                      <Mic2 className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+                    </div>
+                    <h3 className="text-[16.5px] font-bold mb-1.5" style={{ color: 'var(--text-1)' }}>
+                      No meetings recorded yet
+                    </h3>
+                    <p className="text-[13.5px] max-w-sm mb-6 leading-relaxed" style={{ color: 'var(--text-2)' }}>
+                      Capture a live Chrome tab / mic or upload audio to generate grounded transcripts, decisions, and action items.
+                    </p>
+                    <button
+                      onClick={() => setUploadOpen(true)}
+                      className="btn-primary px-6 py-2.5 rounded-xl text-[13.5px] font-semibold inline-flex items-center gap-2"
+                    >
+                      <Plus className="w-4 h-4" /> Start First Capture
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3 pb-10">
+                    <AnimatePresence>
+                      {meetings.map((m, i) => (
+                        <motion.div
+                          key={m.id}
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: -12 }}
+                          transition={{ delay: i * 0.03, type: 'spring', stiffness: 400, damping: 30 }}
+                        >
+                          <MeetingCard meeting={m} onDelete={handleDelete} />
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </motion.div>
+            ) : (
+              <motion.div
+                key="search"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18 }}
+                className="pb-10"
+              >
+                <SearchBox />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        {/* Action Grid Blocks (Right sidebar elements from mockup) */}
-        <div className="w-full lg:w-[150px] xl:w-[180px] grid grid-cols-2 lg:grid-cols-1 gap-4 shrink-0 auto-rows-max mt-2 lg:mt-0">
-           <button onClick={() => setUploadOpen(true)} className="bg-[#FAFAFC] border border-zinc-100 rounded-[32px] p-6 flex flex-col items-center justify-center text-center hover:bg-zinc-50 hover:border-zinc-200 transition-all group shadow-[0_2px_10px_rgba(0,0,0,0.01)] min-h-[160px]">
-              <div className="w-12 h-12 bg-white rounded-full shadow-sm flex items-center justify-center mb-4 group-hover:scale-105 transition-transform border border-zinc-100">
-                <Mic2 className="w-[18px] h-[18px] text-zinc-700" />
+        {/* Right: Quick Actions */}
+        <div className="w-full lg:w-[248px] grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3.5 shrink-0 auto-rows-max">
+          <SpotlightCard onClick={() => setUploadOpen(true)} className="p-4.5 cursor-pointer group">
+            <div className="flex items-center gap-3.5">
+              <div
+                className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105"
+                style={{ background: 'var(--accent-light)', borderColor: 'var(--accent-border)' }}
+              >
+                <Radio className="w-5 h-5" style={{ color: 'var(--accent)' }} />
               </div>
-              <span className="text-[14px] font-bold text-zinc-800 leading-[1.2]">Upload<br/>Audio</span>
-           </button>
-           
-           <button onClick={() => setTab('search')} className="bg-[#FAFAFC] border border-zinc-100 rounded-[32px] p-6 flex flex-col items-center justify-center text-center hover:bg-zinc-50 hover:border-zinc-200 transition-all group shadow-[0_2px_10px_rgba(0,0,0,0.01)] min-h-[160px]">
-              <div className="w-12 h-12 bg-white rounded-full shadow-sm flex items-center justify-center mb-4 group-hover:scale-105 transition-transform border border-zinc-100">
-                <Brain className="w-[18px] h-[18px] text-zinc-700" />
+              <div>
+                <p className="text-[14px] font-bold" style={{ color: 'var(--text-1)' }}>
+                  Live VAD Capture
+                </p>
+                <p className="text-[12px]" style={{ color: 'var(--text-3)' }}>
+                  Tab + Mic or Upload
+                </p>
               </div>
-              <span className="text-[14px] font-bold text-zinc-800 leading-[1.2]">New<br/>Summary</span>
-           </button>
-        </div>
+            </div>
+          </SpotlightCard>
 
+          <Link href="/dashboard/decisions">
+            <SpotlightCard className="p-4.5 cursor-pointer group">
+              <div className="flex items-center gap-3.5">
+                <div
+                  className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105"
+                  style={{ background: 'var(--danger-bg)', borderColor: 'var(--danger-border)' }}
+                >
+                  <GitBranch className="w-5 h-5" style={{ color: 'var(--danger)' }} />
+                </div>
+                <div>
+                  <p className="text-[14px] font-bold" style={{ color: 'var(--text-1)' }}>
+                    Decision Ledger
+                  </p>
+                  <p className="text-[12px]" style={{ color: 'var(--text-3)' }}>
+                    Drift &amp; ADR Exports
+                  </p>
+                </div>
+              </div>
+            </SpotlightCard>
+          </Link>
+
+          <Link href="/dashboard/search">
+            <SpotlightCard className="p-4.5 cursor-pointer group">
+              <div className="flex items-center gap-3.5">
+                <div
+                  className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105"
+                  style={{ background: 'var(--success-bg)', borderColor: 'var(--success-border)' }}
+                >
+                  <Search className="w-5 h-5" style={{ color: 'var(--success)' }} />
+                </div>
+                <div>
+                  <p className="text-[14px] font-bold" style={{ color: 'var(--text-1)' }}>
+                    Hybrid Search
+                  </p>
+                  <p className="text-[12px]" style={{ color: 'var(--text-3)' }}>
+                    BM25 + pgvector RRF
+                  </p>
+                </div>
+              </div>
+            </SpotlightCard>
+          </Link>
+        </div>
       </div>
 
-      <UploadMeetingModal open={uploadOpen} onOpenChange={setUploadOpen} onMeetingCreated={() => loadMeetings()} />
+      <UploadMeetingModal
+        open={uploadOpen}
+        onOpenChange={setUploadOpen}
+        onMeetingCreated={() => loadMeetings()}
+      />
     </div>
   )
 }

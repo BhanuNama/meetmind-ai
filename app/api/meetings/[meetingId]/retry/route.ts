@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { transcribeAudio } from '@/lib/ai/transcribe'
 import { extractMeetingInsights } from '@/lib/ai/extract'
 import { embedAndStoreTranscript } from '@/lib/ai/embed'
+import { storeDecisionsWithDrift } from '@/lib/rag/decisionDrift'
 import type { MeetingFull } from '@/lib/types'
 
 export async function POST(
@@ -93,10 +94,18 @@ async function retryInBackground(
   // Step 1: Transcribe
   const transcription = await transcribeAudio(audioBuffer, filename)
 
+  const speakerSegments = transcription.segments.map((seg) => ({
+    speaker: 'Speaker 1',
+    start: seg.start,
+    end: seg.end,
+    text: seg.text,
+    words: seg.words,
+  }))
+
   await supabase.from('transcripts').insert({
     meeting_id: meetingId,
     content: transcription.text,
-    speakers_json: null,
+    speakers_json: speakerSegments.length > 0 ? speakerSegments : null,
   })
 
   await supabase
@@ -126,16 +135,17 @@ async function retryInBackground(
   }
 
   if (extraction.decisions.length > 0) {
-    await supabase.from('decisions').insert(
-      extraction.decisions.map((d) => ({
-        meeting_id: meetingId,
-        decision_text: d,
-      }))
+    await storeDecisionsWithDrift(
+      meetingId,
+      userId,
+      extraction.decisions,
+      transcription.text,
+      transcription.segments
     )
   }
 
-  // Step 3: Embed for RAG
-  await embedAndStoreTranscript(meetingId, transcription.text)
+  // Step 3: Embed for Hybrid RAG
+  await embedAndStoreTranscript(meetingId, transcription.text, transcription.segments)
 
   // Step 4: Auto-email attendees if any
   const { data: attendees } = await supabase

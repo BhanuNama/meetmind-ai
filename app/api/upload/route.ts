@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { transcribeAudio } from '@/lib/ai/transcribe'
 import { extractMeetingInsights } from '@/lib/ai/extract'
 import { embedAndStoreTranscript } from '@/lib/ai/embed'
+import { storeDecisionsWithDrift } from '@/lib/rag/decisionDrift'
 import { sendMeetingSummaryEmail } from '@/lib/email/send'
 import type { MeetingFull } from '@/lib/types'
 
@@ -81,10 +82,18 @@ async function processInBackground(
     // Step 1: Transcribe
     const transcription = await transcribeAudio(audioBuffer, filename)
 
+    const speakerSegments = transcription.segments.map((seg) => ({
+      speaker: 'Speaker 1',
+      start: seg.start,
+      end: seg.end,
+      text: seg.text,
+      words: seg.words,
+    }))
+
     await supabase.from('transcripts').upsert({
       meeting_id: meetingId,
       content: transcription.text,
-      speakers_json: null,
+      speakers_json: speakerSegments.length > 0 ? speakerSegments : null,
     })
 
     await supabase
@@ -115,18 +124,19 @@ async function processInBackground(
       )
     }
 
-    // Store decisions
+    // Store decisions with cross-meeting drift detection & span grounding
     if (extraction.decisions.length > 0) {
-      await supabase.from('decisions').insert(
-        extraction.decisions.map((d) => ({
-          meeting_id: meetingId,
-          decision_text: d,
-        }))
+      await storeDecisionsWithDrift(
+        meetingId,
+        userId,
+        extraction.decisions,
+        transcription.text,
+        transcription.segments
       )
     }
 
-    // Step 3: Embed transcript for RAG (free local model — no API key needed)
-    await embedAndStoreTranscript(meetingId, transcription.text)
+    // Step 3: Embed transcript for Hybrid RAG (with segment timestamps)
+    await embedAndStoreTranscript(meetingId, transcription.text, transcription.segments)
 
     // Step 4: Send email to attendees
     const { data: attendees } = await supabase

@@ -8,16 +8,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!userId) redirect('/sign-in')
 
   return (
-    <div className="h-screen w-full bg-white flex overflow-hidden font-sans selection:bg-blue-100 selection:text-black">
+    <div
+      className="h-screen w-full flex overflow-hidden font-sans relative"
+      style={{ background: 'var(--bg)', color: 'var(--text-1)' }}
+    >
       <Sidebar />
 
-      {/* Main Content Area - Full Height */}
-      <div className="flex-1 bg-white h-full overflow-y-auto w-full relative flex flex-col">
+      <div className="flex-1 h-full overflow-y-auto w-full relative flex flex-col">
         <MobileHeader />
-        
-        <div className="flex-1 overflow-auto relative">
-          {children}
-        </div>
+        <main className="flex-1 overflow-y-auto relative">
+          <div className="max-w-[1320px] mx-auto w-full h-full">
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   )

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
+import { LiveCaptureBar } from '@/components/LiveCaptureBar'
 
 interface Props {
   open: boolean
@@ -298,6 +299,15 @@ export function UploadMeetingModal({ open, onOpenChange, onMeetingCreated }: Pro
                         <span className="text-xs font-semibold" style={{ color: 'var(--text-3)' }}>or record</span>
                         <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
                       </div>
+
+                      {/* Zero-Upload Live Tab/Mic VAD Capture */}
+                      <LiveCaptureBar
+                        onCaptureComplete={(capturedFile) => {
+                          pickFile(capturedFile)
+                          setIsRecorded(true)
+                        }}
+                        disabled={step === 'uploading' || recording}
+                      />
 
                       {/* Record button */}
                       {recording ? (

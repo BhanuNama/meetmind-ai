@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { searchTranscripts } from '@/lib/ai/embed'
+import { hybridSearchTranscripts } from '@/lib/rag/hybridSearch'
 import { answerFromChunks } from '@/lib/ai/answer'
+import { verifyCitations } from '@/lib/verify/spanGrounder'
 
 export async function POST(req: NextRequest) {
   const { userId } = await auth()
@@ -14,16 +15,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Query is required' }, { status: 400 })
   }
 
-  const chunks = await searchTranscripts(query.trim(), userId, 5)
-  const answer = await answerFromChunks(query.trim(), chunks)
+  const trimmed = query.trim()
+  const chunks = await hybridSearchTranscripts(trimmed, userId, 6)
+  const answer = await answerFromChunks(trimmed, chunks)
+  const { citations, citationAccuracy } = verifyCitations(answer, chunks)
 
   return NextResponse.json({
     answer,
-    sources: chunks.map((c) => ({
-      meetingId: c.meeting_id,
-      meetingTitle: c.meeting_title,
-      chunk: c.chunk_text.slice(0, 200) + (c.chunk_text.length > 200 ? '...' : ''),
-      similarity: c.similarity,
-    })),
+    citationAccuracy,
+    sources: citations,
   })
 }

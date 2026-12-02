@@ -4,9 +4,18 @@ import { useState, useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Brain, Menu, X, Plus, ArrowLeft, Briefcase, CheckSquare, Search } from 'lucide-react'
+import { Brain, Menu, X, Plus, ArrowLeft, Briefcase, CheckSquare, Search, GitBranch } from 'lucide-react'
 import { UserButton } from '@clerk/nextjs'
 import { UploadMeetingModal } from '@/components/upload-meeting-modal'
+import { ThemeToggle } from '@/components/theme-toggle'
+
+const NAV_ITEMS = [
+  { name: 'Overview', href: '/dashboard', icon: Brain, exact: true },
+  { name: 'Meetings', href: '/dashboard/meetings', icon: Briefcase },
+  { name: 'Decision Ledger', href: '/dashboard/decisions', icon: GitBranch },
+  { name: 'Action Items', href: '/dashboard/action-items', icon: CheckSquare },
+  { name: 'Hybrid Search', href: '/dashboard/search', icon: Search },
+]
 
 export function MobileHeader() {
   const [isOpen, setIsOpen] = useState(false)
@@ -14,126 +23,158 @@ export function MobileHeader() {
   const pathname = usePathname()
   const router = useRouter()
 
-  // Close the mobile menu automatically when the path changes
-  useEffect(() => { setIsOpen(false) }, [pathname])
+  useEffect(() => {
+    setIsOpen(false)
+  }, [pathname])
 
-  const nav = [
-    { name: 'Dashboard', href: '/dashboard', icon: Brain, exact: true },
-    { name: 'Meetings', href: '/dashboard/meetings', icon: Briefcase },
-    { name: 'Action Items', href: '/dashboard/action-items', icon: CheckSquare },
-    { name: 'Semantic Search', href: '/dashboard/search', icon: Search },
-  ]
-
-  const isMeetingDetail = pathname.startsWith('/dashboard/meetings/') && pathname !== '/dashboard/meetings'
+  const isMeetingDetail =
+    pathname.startsWith('/dashboard/meetings/') && pathname !== '/dashboard/meetings'
 
   return (
     <>
-      {/* Glassmorphic Navbar */}
-      <div className="lg:hidden sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-zinc-200/60 shadow-sm px-4 py-3 flex items-center justify-between">
-        
-        <div className="flex items-center gap-3">
-          {/* Always show hamburger */}
-          <button onClick={() => setIsOpen(true)} className="h-9 w-9 rounded-full bg-[#FAFAFC] border border-zinc-200 flex items-center justify-center text-zinc-600 active:scale-95 transition-transform">
+      <header
+        className="lg:hidden sticky top-0 z-40 w-full glass-panel border-b px-4 py-3 flex items-center justify-between"
+        style={{ borderColor: 'var(--border)' }}
+      >
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={() => setIsOpen(true)}
+            className="h-9 w-9 rounded-xl flex items-center justify-center border active:scale-95 transition-transform"
+            style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text-1)' }}
+            aria-label="Open menu"
+          >
             <Menu className="h-[18px] w-[18px]" />
           </button>
-          
-          {/* Show back button only deep in meetings */}
+
           {isMeetingDetail && (
-            <button onClick={() => router.back()} className="h-9 w-9 rounded-full bg-[#FAFAFC] border border-zinc-200 flex items-center justify-center text-zinc-600 active:scale-95 transition-transform">
+            <button
+              onClick={() => router.back()}
+              className="h-9 w-9 rounded-xl flex items-center justify-center border active:scale-95 transition-transform"
+              style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text-2)' }}
+              aria-label="Go back"
+            >
               <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
           )}
 
-          <div className="flex items-center gap-2 ml-1">
-            <div className="h-7 w-7 rounded-[8px] bg-zinc-900 flex items-center justify-center shadow-sm">
-              <Brain className="h-4 w-4 text-white" />
+          <Link href="/dashboard" className="flex items-center gap-2 ml-1">
+            <div
+              className="h-7 w-7 rounded-lg flex items-center justify-center shadow-xs"
+              style={{ background: 'var(--accent-2)', color: 'var(--surface)' }}
+            >
+              <Brain className="h-4 w-4" />
             </div>
-            <span className="font-bold text-[16px] tracking-tight text-zinc-900 hidden sm:block">MeetMind</span>
-          </div>
+            <span className="font-bold text-[15px] tracking-tight hidden sm:block" style={{ color: 'var(--text-1)' }}>
+              MeetMind
+            </span>
+          </Link>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button 
+        <div className="flex items-center gap-2.5">
+          <ThemeToggle />
+          <button
             onClick={() => setUploadOpen(true)}
-            className="flex items-center gap-1.5 h-9 px-3 rounded-full bg-zinc-900 text-white text-[13px] font-bold active:scale-95 transition-transform"
+            className="btn-primary flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-[13px] font-bold"
           >
-            <Plus className="h-4 w-4" /> Add
+            <Plus className="h-4 w-4" /> Capture
           </button>
-          <div className="w-[1px] h-5 bg-zinc-200" />
-          <UserButton appearance={{ elements: { avatarBox: 'h-8 w-8 shadow-sm' } }} />
+          <UserButton appearance={{ elements: { avatarBox: 'h-8 w-8 shadow-xs' } }} />
         </div>
-      </div>
+      </header>
 
-      {/* Mobile Sidebar Overlay Drawer */}
       <AnimatePresence>
         {isOpen && (
           <>
-            {/* Backdrop */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsOpen(false)}
-              className="fixed inset-0 bg-zinc-900/40 backdrop-blur-sm z-[60] lg:hidden"
+              className="fixed inset-0 bg-slate-950/35 backdrop-blur-xs z-[60] lg:hidden"
             />
 
-            {/* Slide-out Menu */}
-            <motion.div 
+            <motion.div
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed top-0 left-0 bottom-0 w-[280px] bg-white z-[70] shadow-2xl flex flex-col lg:hidden border-r border-zinc-100"
+              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+              className="fixed top-0 left-0 bottom-0 w-[280px] z-[70] shadow-2xl flex flex-col lg:hidden border-r"
+              style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}
             >
-              <div className="p-5 flex items-center justify-between border-b border-zinc-100 bg-[#FAFAFC]">
-                <div className="flex items-center gap-2.5 pl-1">
-                  <div className="h-7 w-7 rounded-[8px] bg-zinc-900 flex items-center justify-center shadow-sm">
-                    <Brain className="h-4 w-4 text-white" />
+              <div
+                className="p-5 flex items-center justify-between border-b"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="h-8 w-8 rounded-xl flex items-center justify-center"
+                    style={{ background: 'var(--accent-2)', color: 'var(--surface)' }}
+                  >
+                    <Brain className="h-4 w-4" />
                   </div>
-                  <span className="font-bold text-[17px] tracking-tight text-zinc-900">Menu</span>
+                  <span className="font-bold text-[16px] tracking-tight" style={{ color: 'var(--text-1)' }}>
+                    MeetMind AI
+                  </span>
                 </div>
-                <button onClick={() => setIsOpen(false)} className="h-8 w-8 rounded-full bg-white border border-zinc-200 flex items-center justify-center text-zinc-500 active:scale-95">
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="h-8 w-8 rounded-xl border flex items-center justify-center"
+                  style={{ background: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--text-2)' }}
+                >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="p-4 space-y-1.5 flex-1 overflow-y-auto">
-                {nav.map((item) => {
+              <div className="p-3.5 space-y-1 flex-1 overflow-y-auto">
+                {NAV_ITEMS.map((item) => {
                   const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
                   const Icon = item.icon
                   return (
                     <Link
                       key={item.name}
                       href={item.href}
-                      className={`flex items-center gap-3 px-4 py-3.5 rounded-[16px] text-[15px] transition-colors ${
-                        isActive
-                          ? 'font-bold bg-[#FAFAFC] shadow-sm text-zinc-900 border border-zinc-200/80'
-                          : 'font-semibold text-zinc-500 hover:bg-zinc-50 border border-transparent cursor-pointer'
-                      }`}
+                      className="flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-semibold transition-colors border"
+                      style={{
+                        background: isActive ? 'var(--surface-2)' : 'transparent',
+                        borderColor: isActive ? 'var(--border-2)' : 'transparent',
+                        color: isActive ? 'var(--text-1)' : 'var(--text-2)',
+                      }}
                     >
-                      <Icon className={`h-[18px] w-[18px] ${isActive ? 'text-zinc-900' : 'text-zinc-400'}`} />
+                      <Icon
+                        className="h-[18px] w-[18px]"
+                        style={{ color: isActive ? 'var(--accent)' : 'var(--text-3)' }}
+                      />
                       {item.name}
                     </Link>
                   )
                 })}
               </div>
 
-              <div className="p-5 border-t border-zinc-100 bg-[#FAFAFC] flex items-center gap-3">
-                 <UserButton appearance={{ elements: { avatarBox: 'h-10 w-10 shadow-sm' } }} />
-                 <div>
-                   <p className="text-[15px] font-bold text-zinc-900 leading-none">Account</p>
-                   <p className="text-[13px] font-medium text-zinc-500 mt-1">Manage settings</p>
-                 </div>
+              <div
+                className="p-4 border-t flex items-center gap-3"
+                style={{ borderColor: 'var(--border)', background: 'var(--surface-2)' }}
+              >
+                <UserButton appearance={{ elements: { avatarBox: 'h-9 w-9 shadow-xs' } }} />
+                <div>
+                  <p className="text-[14px] font-bold leading-none" style={{ color: 'var(--text-1)' }}>
+                    Account
+                  </p>
+                  <p className="text-[12px] mt-1" style={{ color: 'var(--text-3)' }}>
+                    Manage profile
+                  </p>
+                </div>
               </div>
             </motion.div>
           </>
         )}
       </AnimatePresence>
 
-      <UploadMeetingModal 
-        open={uploadOpen} 
-        onOpenChange={setUploadOpen} 
-        onMeetingCreated={() => { window.location.reload() }} 
+      <UploadMeetingModal
+        open={uploadOpen}
+        onOpenChange={setUploadOpen}
+        onMeetingCreated={() => {
+          window.location.reload()
+        }}
       />
     </>
   )

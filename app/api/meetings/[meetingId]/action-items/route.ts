@@ -12,7 +12,12 @@ export async function PATCH(
 
   const { meetingId } = await params
   const body = await req.json()
-  const { id, completed } = body
+  const itemId = body.id ?? body.actionItemId
+  const { completed } = body
+
+  if (!itemId) {
+    return NextResponse.json({ error: 'Action item id is required' }, { status: 400 })
+  }
 
   const supabase = createServiceClient()
 
@@ -29,7 +34,7 @@ export async function PATCH(
   const { data, error } = await supabase
     .from('action_items')
     .update({ completed })
-    .eq('id', id)
+    .eq('id', itemId)
     .eq('meeting_id', meetingId)
     .select()
     .single()
